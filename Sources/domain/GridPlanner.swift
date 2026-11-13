@@ -29,20 +29,22 @@ public enum GridPlanner {
         }
     }
 
-    /// The grid for `windows` windows sharing `display`: the learned one when there is one; else the
-    /// second grid (1 over 2 | 3 | 4 | 5 over 6) when they are more than the first grid's zones and
-    /// a quarter of the display is wide enough to work in; else nil, the first grid.
-    public static func shape(windows: Int, on display: Display, learned: GridShape?) -> GridShape? {
+    /// The grid for `windows` windows sharing `display`: the template the person chose, when there is one
+    /// (ADR-2611131000); else the learned one; else the second grid (1 over 2 | 3 | 4 | 5 over 6) when
+    /// they are more than the first grid's zones and the display fits it; else nil, the first grid.
+    public static func shape(windows: Int, on display: Display, learned: GridShape?,
+                             template: ZoneTemplate? = nil) -> GridShape? {
+        if let template { return template.shape(on: display) }
         if let learned { return learned }
-        let v = display.visibleFrame
-        guard windows > ZoneGenerator.snapZones(on: display).count, v.width > v.height,
-              v.width / 4 >= ZonePlanner.minimumWidth - 0.5 else { return nil }
+        guard windows > ZoneGenerator.snapZones(on: display).count, GridShape.six.fits(display) else { return nil }
         return .six
     }
 
-    /// Every grid a window may have been put in on `display`: the learned one alone; else the first
-    /// grid, and the second when the display fits it. Each grid's zones, as `snapZones` numbers them.
-    public static func grids(on display: Display, learned: GridShape?) -> [[Rect]] {
+    /// Every grid a window may have been put in on `display`: the chosen template's alone; else the learned
+    /// one alone; else the first grid, and the second when the display fits it. Each grid's zones, as
+    /// `snapZones` numbers them.
+    public static func grids(on display: Display, learned: GridShape?, template: ZoneTemplate? = nil) -> [[Rect]] {
+        if let template { return [ZoneGenerator.snapZones(on: display, shape: template.shape(on: display))] }
         if let learned { return [ZoneGenerator.snapZones(on: display, shape: learned)] }
         let first = ZoneGenerator.snapZones(on: display)
         guard let six = shape(windows: first.count + 1, on: display, learned: nil) else { return [first] }

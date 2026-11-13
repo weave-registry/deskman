@@ -30,6 +30,13 @@ public struct GridShape: Equatable, Codable, Sendable {
         }
     }
 
+    /// Whether each column is wide enough to work in on `display`: landscape, and a column at least the
+    /// minimum width. Asked before the second grid replaces the first (GridPlanner.shape, ZoneTemplate).
+    public func fits(_ display: Display) -> Bool {
+        let v = display.visibleFrame
+        return v.width > v.height && v.width / Double(max(1, rows.count)) >= ZonePlanner.minimumWidth - 0.5
+    }
+
     /// "3 equal columns of 2, 1 and 2 zones".
     public var phrase: String {
         let counts = rows.map(String.init)

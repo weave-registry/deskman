@@ -68,11 +68,11 @@ import DeskmanUI
         self.commands = commands
         self.control = control
         let assistant = FoundationModelsAssistant(commands: commands)
-        let deskman = DeskmanService(assistant: assistant, control: control)
-
         let activity = ActivityService(control: control, store: store, clock: clock, arranger: arranger,
                                        focus: focus, intents: intents, names: names, terminals: terminals,
                                        settings: preferences, bindings: bindings, decisions: decisions, grid: grid)
+        // "Zone template 2" in the chat goes to the activity service, not the model (ADR-2611131000).
+        let deskman = DeskmanService(assistant: assistant, control: control, templates: activity)
 
         self.deskman = deskman
         chat = ChatModel(port: deskman)
@@ -332,6 +332,15 @@ private struct ArrangeMenu: View {
         Button("Smart Arrange") { learning.smartArrange() }
             .keyboardShortcut("s")
         Toggle("Keep Arranged", isOn: Binding(get: { learning.keepArranged }, set: { learning.setKeepArranged($0) }))
+        // By number (ADR-2611131000). Choosing one, even the one checked, snaps every window back into it.
+        Menu("Zone Template") {
+            Toggle("Automatic", isOn: Binding(get: { learning.zoneTemplate == nil }, set: { _ in learning.useTemplate(nil) }))
+            Divider()
+            ForEach(learning.templates, id: \.number) { t in
+                Toggle("\(t.number): \(t.phrase)", isOn: Binding(get: { learning.zoneTemplate == t.number },
+                                                               set: { _ in learning.useTemplate(t.number) }))
+            }
+        }
         Button("Desktop Map") { showMap() }
             .keyboardShortcut("m")
         Button("What Deskman Knows") { showKnows() }

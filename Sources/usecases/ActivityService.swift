@@ -244,6 +244,30 @@ import DeskmanPorts
         return .ok(n == 0 ? "No window was pinned." : "Unpinned \(n) window\(n == 1 ? "" : "s"). Smart Arrange may move \(n == 1 ? "it" : "them") again.")
     }
 
+    // MARK: Zone templates (ADR-2611131000)
+
+    public var zoneTemplate: Int? { settings?.zoneTemplate?.number }
+
+    public func useTemplate(_ number: Int?) -> CommandOutcome {
+        guard let settings else { return .failed("Zone templates are not set up.") }
+        guard let number else {
+            decisions?.record("Zone template: automatic, you chose.")
+            return settings.setZoneTemplate(nil)
+        }
+        guard let template = ZoneTemplate.numbered(number) else {
+            return .failed("There is no zone template \(number). " + ZoneTemplate.list)
+        }
+        let saved = settings.setZoneTemplate(template)
+        decisions?.record("Zone template \(number), you chose: \(template.phrase). Snapping back to it.")
+        // Snap back: a window placed by hand goes into the template too.
+        intents?.unpinAll()
+        let arranged = smartArrange(automatic: false)
+        let chose = "Zone template \(number): \(template.phrase)."
+        guard saved.succeeded else { return .failed(saved.message + " " + arranged.message) }
+        return arranged.succeeded ? .ok(chose + " " + arranged.message)
+                                  : .failed(chose + " " + arranged.message)
+    }
+
     /// What Smart Arrange left on screen is the new baseline.
     public func keepArrangedSettled() {
         arrangedSet = watchedSet()

@@ -44,6 +44,7 @@ import DeskmanPorts
         self.bindings = bindings
         self.boundProjects = bindings?.boundProjects ?? []
         self.keepArranged = port.keepArranged
+        self.zoneTemplate = port.zoneTemplate
         self.recordCount = port.recordCount
         self.habits = port.habits()
     }
@@ -131,6 +132,24 @@ import DeskmanPorts
             show(.applied(title: outcome.message, detail: "Keep Arranged. Undo puts everything back."), for: 6)
         } else if outcome.succeeded {
             show(.applied(title: outcome.message, detail: "Smart Arrange. Undo puts everything back."), for: 10)
+        } else {
+            show(.note(outcome.message), for: 6)
+        }
+    }
+
+    // MARK: Zone templates (ADR-2611131000)
+
+    /// The template chosen, by number; nil: automatic.
+    public private(set) var zoneTemplate: Int?
+    public var templates: [ZoneTemplate] { ZoneTemplate.all }
+
+    /// Choose a template and snap back to it; nil: automatic. Undo puts the windows back.
+    public func useTemplate(_ number: Int?) {
+        let outcome = port.useTemplate(number)
+        zoneTemplate = port.zoneTemplate
+        refreshMap()
+        if outcome.succeeded, number != nil {
+            show(.applied(title: outcome.message, detail: "Zone template. Undo puts everything back."), for: 10)
         } else {
             show(.note(outcome.message), for: 6)
         }

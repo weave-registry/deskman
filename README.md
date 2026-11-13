@@ -167,6 +167,7 @@ You can name a window by its app, its title, or the name the model gave it
 |---|---|
 | **Smart Arrange** <kbd>⌘S</kbd> | Fills [your grid](#your-grid) once. Undo from the card. |
 | **Keep Arranged** | Runs Smart Arrange each time a window opens, closes, minimizes or comes back, or you change desktop. It waits until things are still for 1.5 s, so a burst of changes causes one arrange. It never moves the window you work in; that one gets its place when you move on. |
+| **Zone Template** | Templates by number: **1** is 1 over 2 \| 3 \| 4 over 5, **2** is 1 over 2 \| 3 \| 4 \| 5 over 6. Choosing one, even the one checked, snaps every window back into it (pins forgotten; Undo from the card), and it stays the grid for Smart Arrange, Keep Arranged, the snap keys and the green button. **Automatic** goes back to your grid with the second grid for six windows or more. In the chat, say "zone template 2"; the model is not asked. |
 | **Desktop Map** <kbd>⌘M</kbd> | Opens the panel on its Map tab. See below. |
 | **What Deskman Knows** <kbd>⌘K</kbd> | Opens the map directly on its What Deskman Knows tab. |
 | **Open Decision Log** <kbd>⌘L</kbd> | Opens the [decision log](#why-did-it-do-that-the-decision-log) in Console. |
@@ -432,5 +433,6 @@ Every decision, and its reason, is in [`docs/adrs`](docs/adrs/).
 | [2610121700](docs/adrs/ADR-2610121700-smart-arrange-fills-your-grid.md) | Smart Arrange fills your grid |
 | [2610121800](docs/adrs/ADR-2610121800-every-action-through-one-gateway.md) | Every action goes through one gateway |
 | [2610131157](docs/adrs/ADR-2610131157-deskman-learns-your-grid.md) | Deskman learns your grid from your moves, and makes its zones equal |
+| [2611131000](docs/adrs/ADR-2611131000-zone-templates-by-number.md) | Zone templates, called by number |
 
 </details>

@@ -32,14 +32,18 @@ import DeskmanPorts
         return d.map(zones(on:)) ?? []
     }
 
+    /// The zone template the person chose (ADR-2611131000): the grid, over the learned one.
+    private var template: ZoneTemplate? { settings?.zoneTemplate }
+
     private func zones(on display: Display) -> [Rect] {
-        grid?.zones(on: display) ?? ZoneGenerator.snapZones(on: display)
+        if let template { return ZoneGenerator.snapZones(on: display, shape: template.shape(on: display)) }
+        return grid?.zones(on: display) ?? ZoneGenerator.snapZones(on: display)
     }
 
     /// Where a window can be home: the places of every grid Smart Arrange may use here, so a window in
     /// the second grid's zone 3 is home, and grown, goes back there (2026-11-11). Paired per grid.
     private func places(on display: Display) -> [Rect] {
-        GridPlanner.grids(on: display, learned: grid?.shape(on: display)).flatMap(ZoneReturn.places)
+        GridPlanner.grids(on: display, learned: grid?.shape(on: display), template: template).flatMap(ZoneReturn.places)
     }
 
     public func snapFrontmost(toZone zone: Int) -> CommandOutcome {

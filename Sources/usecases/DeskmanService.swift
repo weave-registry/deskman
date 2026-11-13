@@ -5,10 +5,13 @@ import DeskmanPorts
 @MainActor public final class DeskmanService: DeskmanPort {
     private let assistant: any Assistant
     private let control: any WindowControl
+    /// Where "zone template 2" goes (ADR-2611131000): answered here, never by the model.
+    private let templates: (any ActivityPort)?
 
-    public init(assistant: any Assistant, control: any WindowControl) {
+    public init(assistant: any Assistant, control: any WindowControl, templates: (any ActivityPort)? = nil) {
         self.assistant = assistant
         self.control = control
+        self.templates = templates
     }
 
     public var status: DeskmanStatus {
@@ -22,6 +25,13 @@ import DeskmanPorts
     public func send(_ text: String) async -> AssistantReply {
         let text = text.trimmingWhitespaceAndNewlines()
         guard !text.isEmpty else { return AssistantReply(text: "", actions: []) }
+
+        // A zone template by number: no model needed, and none asked. A tool for it would cost the small
+        // model accuracy on every other request (Tools.swift); a number is read exactly here.
+        if let templates, let number = ZoneTemplate.requested(in: text) {
+            let outcome = templates.useTemplate(number)
+            return AssistantReply(text: outcome.message, actions: [outcome])
+        }
 
         if case .unavailable(let reason) = assistant.availability {
             return AssistantReply(text: reason, actions: [])

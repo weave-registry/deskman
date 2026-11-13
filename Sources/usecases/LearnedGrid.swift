@@ -43,8 +43,10 @@ import DeskmanPorts
         }
     }
 
-    /// The learned shape on `display`, or nil for the standard grid.
+    /// The shape `display` uses: the chosen zone template's, when there is one (ADR-2611131000); else the
+    /// learned one; nil for the standard grid.
     public func shape(on display: Display) -> GridShape? {
+        if let template = settings?.zoneTemplate { return template.shape(on: display) }
         if learned[display.index] == nil { relearn(displays: [display]) }
         return learned[display.index]??.shape
     }
@@ -68,6 +70,11 @@ import DeskmanPorts
 
     /// In words, for What Deskman Knows.
     public func describe(on display: Display) -> String {
+        if let t = settings?.zoneTemplate {
+            let used = t.used(on: display)
+            return "Zone template \(t.number), chosen by you: \(used.phrase)"
+                + (used == t ? "." : ". This display is too narrow for it, so it uses template 1.")
+        }
         if learned[display.index] == nil { relearn(displays: [display]) }
         if let l = learned[display.index] ?? nil {
             return "Learned from \(l.placements) of your moves: \(l.shape.phrase)."

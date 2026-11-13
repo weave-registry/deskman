@@ -85,6 +85,16 @@ import DeskmanPorts
                        : "Standard grid: 1 over 2 on the left, 3 in the center, 4 over 5 on the right.")
     }
 
+    /// The zone template chosen (ADR-2611131000); nil: automatic. A saved number with no template is automatic.
+    public var zoneTemplate: ZoneTemplate? { current.zoneTemplate.flatMap(ZoneTemplate.numbered) }
+
+    /// Only the choice: `ActivityService.useTemplate` also arranges into it.
+    func setZoneTemplate(_ template: ZoneTemplate?) -> CommandOutcome {
+        current.zoneTemplate = template?.number
+        return save(template.map { "Zone template \($0.number): \($0.phrase)." }
+                    ?? "Automatic zones: your grid, and 1 over 2 | 3 | 4 | 5 over 6 for six windows or more.")
+    }
+
     func setGridShape(_ shape: GridShape?, on display: Int) -> CommandOutcome {
         guard current.gridShapes[String(display)] != shape else { return .ok("") }
         current.gridShapes[String(display)] = shape

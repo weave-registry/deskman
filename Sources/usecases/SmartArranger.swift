@@ -98,15 +98,20 @@ import DeskmanPorts
         // The person's grid, and only that: 1 over 2, 3 in the middle, 4 over 5 (GridPlanner).
         // Windows already in a zone stay; the rest fill free zones; none is squeezed or minimized.
         // More windows than five zones hold: the second grid, 1 over 2 | 3 | 4 | 5 over 6 (2026-11-11).
+        // A zone template the person chose is the grid, whatever the count (ADR-2611131000).
+        let template = settings?.zoneTemplate
         let shape = GridPlanner.shape(windows: onDisplay.count + meetings.count, on: display,
-                                      learned: self.grid?.shape(on: display))
+                                      learned: self.grid?.shape(on: display), template: template)
         let grid = GridPlanner.plan(active, on: display, kept: kept.map(\.frame), center: named, shape: shape)
         let plan = grid.zonePlan(on: display, shape: shape)
         guard !plan.placements.isEmpty else {
             return .failed(.failed("There is no free zone on this display: every zone is kept."))
         }
-        reasons.append("Layout: " + (shape == .six ? "your second grid, 1 over 2, 3, 4, 5 over 6. "
-                                     : shape != nil ? "your learned grid, \(shape!.phrase). " : "your grid, 1 over 2, 3 in the middle, 4 over 5. ")
+        let used = template?.used(on: display)
+        let layout = used.map { "zone template \($0.number), which you chose, \($0.phrase). " }
+            ?? (shape == .six ? "your second grid, 1 over 2, 3, 4, 5 over 6. "
+                : shape != nil ? "your learned grid, \(shape!.phrase). " : "your grid, 1 over 2, 3 in the middle, 4 over 5. ")
+        reasons.append("Layout: " + layout
                        + "A window already in a zone stays; "
                        + "the middle goes to " + (named != nil ? "the window you named" : "the most used browser, else the most used window") + ".")
         for p in plan.placements where GridPlanner.near(p.window.frame, p.frame) {

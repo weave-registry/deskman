@@ -224,6 +224,11 @@ extension WindowControl {
     var keepArrangedState: String { get }
     /// Forget every pin: Smart Arrange may move every window again. Keep Arranged arranges at once.
     func unpinAll() -> CommandOutcome
+    /// The zone template chosen, by number (ADR-2611131000); nil: automatic.
+    var zoneTemplate: Int? { get }
+    /// Choose zone template `number` and snap back to it: every pin forgotten, every window Deskman arranges
+    /// put in one of its zones, undoably. Nil: automatic, and nothing moves. A number with no template fails.
+    func useTemplate(_ number: Int?) -> CommandOutcome
     /// The last suggestion applied, by request or automatically; `undo` reverses it.
     var lastApplied: Suggestion? { get }
     /// What has been learned, one habit per app.

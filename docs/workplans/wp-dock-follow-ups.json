@@ -1,0 +1,67 @@
+{
+  "id": "wp-dock-follow-ups",
+  "feature": "Dock follow-ups: upright displays, the map, undo, hardware check",
+  "description": "ADR-2612031000 shipped the dock for landscape displays. Four gaps remain: an upright display has no side column, so it never docks; the Desktop Map draws tiles as ordinary planned zones; Undo does not reverse a click swap; and the click has only been checked against fakes.",
+  "adr": "ADR-2612031000",
+  "status": "planned",
+  "priority": "normal",
+  "created_at": "2026-12-03T10:00:00-05:00",
+  "created_by": "planner",
+  "phases": [
+    {
+      "id": "P0",
+      "name": "An upright display docks in its bottom row",
+      "tier": 0,
+      "description": "GridPlanner.columns groups zones by x, so an upright display's rows form one middle column and Docking.areas is empty. Docking reads rows instead of columns when the display is upright (visibleFrame taller than wide): the dock may stand in any row but the top one, and grows to the whole row. Acceptance: on 1440 x 2560, eight windows are all on screen, none overlap, and the docked ones share one row that is not the top.",
+      "gate": { "type": "test", "command": "swift test --filter DockingTests", "blocking": true },
+      "tasks": [
+        { "id": "P0.1", "name": "Upright dock tests, written before the code", "layer": "tests", "depends_on": [],
+          "files": ["Tests/DeskmanTests/DockingTests.swift"],
+          "description": "Fails first. Uses ZoneGenerator.snapZones on an upright display as the oracle.", "status": "pending" },
+        { "id": "P0.2", "name": "Docking.areas and fullPlaces handle rows", "layer": "domain", "depends_on": ["P0.1"],
+          "files": ["Sources/domain/Docking.swift", "Sources/domain/GridPlanner.swift"],
+          "description": "Turn the zones as ZoneGenerator does (columns become rows), reuse columns(of:on:), turn back. Amend ADR-2612031000's consequences.", "status": "pending" }
+      ]
+    },
+    {
+      "id": "P1",
+      "name": "The map shows the dock",
+      "tier": 2,
+      "description": "DesktopMap.PlannedZone gains isDocked; previewPlan sets it from the plan's dock; DesktopMapView outlines the dock area once and draws its tiles smaller and labelled with the app. Nothing moves a window.",
+      "gate": { "type": "test", "command": "scripts/gate.sh", "blocking": true },
+      "tasks": [
+        { "id": "P1.1", "name": "Preview test: docked windows are marked", "layer": "tests", "depends_on": [],
+          "files": ["Tests/DeskmanTests/DockingTests.swift"], "description": "Fails first: desktopMap() marks exactly the dock's members.", "status": "pending" },
+        { "id": "P1.2", "name": "PlannedZone.isDocked and the map drawing", "layer": "primary-adapter", "depends_on": ["P1.1"],
+          "files": ["Sources/domain/DesktopMap.swift", "Sources/usecases/SmartArranger.swift", "Sources/adapters/primary/ui/DesktopMapView.swift"],
+          "description": "Check with scripts/diagnose.sh map that the outline is drawn inside the panel's standard size.", "status": "pending" }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Undo reverses a click swap",
+      "tier": 3,
+      "description": "DockService records its two moves as a Suggestion through ActivityService (as Smart Arrange does), so Undo puts both windows back. Earns no trust; no ledger write.",
+      "gate": { "type": "test", "command": "swift test --filter DockingTests", "blocking": true },
+      "tasks": [
+        { "id": "P2.1", "name": "Undo-after-swap test, written before the code", "layer": "tests", "depends_on": [],
+          "files": ["Tests/DeskmanTests/DockingTests.swift"], "description": "Fails first: click, undo, both frames as before.", "status": "pending" },
+        { "id": "P2.2", "name": "DockService hands its moves to the activity service", "layer": "usecases", "depends_on": ["P2.1"],
+          "files": ["Sources/usecases/DockService.swift", "Sources/usecases/ActivityService.swift", "Sources/app/DeskmanApp.swift"],
+          "description": "A closure or a narrow method on ActivityService, not a new port: both are use cases.", "status": "pending" }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "The click works on real apps",
+      "tier": 4,
+      "description": "Fakes cannot show event timing. On hardware with Keep Arranged on and more windows than zones: a click on a Slack tile, a Firefox tile and an iTerm2 tile each swaps it in; a double click, a drag and a click on a tile's close button do not. Record the result in ADR-2612031000. If the 50 ms delay loses to an app's own handling, make DockWatch wait for the window to become frontmost instead.",
+      "gate": { "type": "script", "command": "scripts/diagnose.sh arrange", "blocking": true },
+      "tasks": [
+        { "id": "P3.1", "name": "Hardware check of DockWatch, recorded in the ADR", "layer": "primary-adapter", "depends_on": [],
+          "files": ["Sources/adapters/primary/ui/DockWatch.swift", "docs/adrs/ADR-2612031000-a-dock-for-windows-that-do-not-fit.md"],
+          "description": "A person runs it; the decision log's 'Dock: you clicked' lines are the evidence.", "status": "pending" }
+      ]
+    }
+  ]
+}

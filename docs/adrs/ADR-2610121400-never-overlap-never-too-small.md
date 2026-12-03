@@ -56,3 +56,9 @@
 
 - The user: "should never try and squeeze 3 windows in a column but you still are". `ModelLayout.maxStack` held for the model's layout and Deskman's own, but not for `ZoneGenerator`, which stacked as many as fit tall (three in 1410 pt). It ran when windows kept in place left a strip Deskman's own layout could not fill. Now `ZoneGenerator` uses the same limit. `NeverThreeStackedTests` checks every window count from 1 to 12 on six display shapes.
 - Why the strip: three windows were pinned 3 s after a Smart Arrange, right after a restart. An app settling after Deskman's move (iTerm2 snaps to whole text cells; Firefox lands late) was taken for the person's. Within 10 s of Deskman's move, a window within 48 pt per edge of Deskman's frame is the app settling, not a pin. A drag still pins. Tests: `anAppSettlingNearDeskmansPlaceIsNotAPin`, `aRealDragSoonAfterDeskmansMoveIsStillAPin`.
+
+## Amendment 2026-12-03 — a dock's tiles are smaller
+
+- ADR-2612031000: when windows outnumber the grid, the overflow is shrunk into a dock in one side zone, with tiles
+  of at least 360 × 240 pt. The 700 × 400 minimum still holds for every window outside a dock. "Left where it is"
+  now applies only to windows the dock has no room for, or to every overflow window with the dock switched off.

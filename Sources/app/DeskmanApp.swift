@@ -27,6 +27,8 @@ import DeskmanUI
     private var dragSnap: DragSnap?
     private var hoverWatch: HoverWatch?
     private var greenButtonWatch: GreenButtonWatch?
+    private var dockWatch: DockWatch?
+    let dock: DockService
     let hover: HoverService
     let snap: SnapService
     let settings: SettingsModel
@@ -85,7 +87,12 @@ import DeskmanUI
         snapKeys = interactive ? SnapHotKeys(port: snap, report: { [learning] in learning.note($0.message) }) : nil
         dragSnap = interactive ? DragSnap(port: snap) : nil
         // The stacked window under the mouse gets the room (ADR-2611111000).
-        hover = HoverService(control: control, intents: intents, settings: preferences)
+        // What does not fit is docked; a click swaps a docked window in (ADR-2612031000).
+        let dock = DockService(control: control, intents: intents, settings: preferences, focus: focus, arranger: arranger)
+        dock.decisions = decisions
+        self.dock = dock
+        dockWatch = interactive ? DockWatch(port: dock, report: { [learning] in learning.note($0.message) }) : nil
+        hover = HoverService(control: control, intents: intents, settings: preferences, dock: dock)
         hoverWatch = interactive ? HoverWatch(port: hover) : nil
         // The green button puts a grown window back in its zone (ADR-2611111100).
         greenButtonWatch = interactive ? GreenButtonWatch(port: snap, report: { [learning] in learning.note($0.message) }) : nil
@@ -98,6 +105,7 @@ import DeskmanUI
     var dragSnapOn: Bool { dragSnap != nil }
     var hoverWatchOn: Bool { hoverWatch != nil }
     var greenButtonOn: Bool { greenButtonWatch != nil }
+    var dockWatchOn: Bool { dockWatch != nil }
 }
 
 /// Observable, because the menu is built before `root` exists. Without it, the
@@ -130,7 +138,7 @@ import DeskmanUI
             let status = root.status
             print("windowControlTrusted=\(status.windowControlTrusted) assistant=\(status.assistant)")
             print("bundle=\(Bundle.main.bundlePath) pid=\(ProcessInfo.processInfo.processIdentifier)")
-            print("snapKeys=\(root.snapKeysRegistered)/6 dragSnap=\(root.dragSnapOn) hoverWatch=\(root.hoverWatchOn) greenButton=\(root.greenButtonOn) settingsKeys=\(root.settings.registered)/2")
+            print("snapKeys=\(root.snapKeysRegistered)/6 dragSnap=\(root.dragSnapOn) hoverWatch=\(root.hoverWatchOn) greenButton=\(root.greenButtonOn) dockWatch=\(root.dockWatchOn) settingsKeys=\(root.settings.registered)/2")
             print("dragSnapSwitch=\(root.settings.dragSnap) leftAlone=\(root.settings.floatingApps.joined(separator: ", "))")
             if let p = root.settings.problem { print("problem: \(p)") }
             exit(0)
@@ -362,6 +370,7 @@ private struct SettingsMenu: View {
                                                                set: { settings.setHoverExpand($0) }))
         Toggle("Green Button Puts Window Back in Its Zone", isOn: Binding(get: { settings.greenButton },
                                                                          set: { settings.setGreenButton($0) }))
+        Toggle("Dock Windows That Don't Fit", isOn: Binding(get: { settings.dock }, set: { settings.setDock($0) }))
         Toggle("Learn My Grid From My Moves", isOn: Binding(get: { settings.learnGrid },
                                                             set: { settings.setLearnGrid($0) }))
         Menu("Apps Deskman Leaves Alone") {

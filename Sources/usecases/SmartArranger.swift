@@ -100,9 +100,10 @@ import DeskmanPorts
         // More windows than five zones hold: the second grid, 1 over 2 | 3 | 4 | 5 over 6 (2026-11-11).
         // A zone template the person chose is the grid, whatever the count (ADR-2611131000).
         let template = settings?.zoneTemplate
-        let shape = GridPlanner.shape(windows: onDisplay.count + meetings.count, on: display,
-                                      learned: self.grid?.shape(on: display), template: template)
-        let grid = GridPlanner.plan(active, on: display, kept: kept.map(\.frame), center: named, shape: shape)
+        let shape = self.shape(on: display, among: all, displays: displays)
+        // What does not fit is shrunk into a dock in one side zone (ADR-2612031000); with the dock off, left alone.
+        let grid = Docking.plan(active, on: display, kept: kept.map(\.frame), center: named, shape: shape,
+                                docking: settings?.dock ?? false)
         let plan = grid.zonePlan(on: display, shape: shape)
         guard !plan.placements.isEmpty else {
             return .failed(.failed("There is no free zone on this display: every zone is kept."))
@@ -114,6 +115,12 @@ import DeskmanPorts
         reasons.append("Layout: " + layout
                        + "A window already in a zone stays; "
                        + "the middle goes to " + (named != nil ? "the window you named" : "the most used browser, else the most used window") + ".")
+        if let dock = grid.dock {
+            let apps = plan.placements.filter { dock.members.contains($0.window.id) }.map(\.window.app)
+            reasons.append("Dock: \(apps.joined(separator: ", ")) shrunk into \(Int(dock.area.width)) × \(Int(dock.area.height)) pt "
+                           + "at \(Int(dock.area.x)),\(Int(dock.area.y)): more windows than zones. A click on one swaps it in.")
+            notes.append("Docked \(dock.members.count) windows that did not fit; click one to swap it in.")
+        }
         for p in plan.placements where GridPlanner.near(p.window.frame, p.frame) {
             reasons.append("Stays: \(p.window.app) \"\(p.window.title.prefix(30))\" is already in \(p.zone.label).")
         }
@@ -129,6 +136,16 @@ import DeskmanPorts
         lastReasons = reasons
         return .plan(plan, moves: moves, parked: plan.unplaced,
                      note: notes.isEmpty ? nil : notes.joined(separator: " "))
+    }
+
+    /// The grid in use on `display` (ADR-2611131000): the chosen template, else the learned one, else the first
+    /// grid, or the second once more windows share the display than the first holds. The dock reads its grid
+    /// here, so a click and an arrange agree on where the zones are.
+    func shape(on display: Display, among all: [WindowSnapshot], displays: [Display]) -> GridShape? {
+        let here = all.filter { $0.isVisible && Displays.containing($0.frame, in: displays) == display }
+        let movable = (settings?.movable(here) ?? here).filter { !MeetingApps.contains($0.app) }
+        let count = movable.count + here.filter { MeetingApps.contains($0.app) }.count
+        return GridPlanner.shape(windows: count, on: display, learned: grid?.shape(on: display), template: settings?.zoneTemplate)
     }
 
     // MARK: Read back (the user, 2026-10-12: never an overlap)

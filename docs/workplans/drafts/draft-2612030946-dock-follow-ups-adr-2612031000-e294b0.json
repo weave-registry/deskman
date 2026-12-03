@@ -1,0 +1,15 @@
+{
+  "adr": "ADR-2026-04-11-0227",
+  "created_at": "2026-12-03T09:46:07.386871-05:00",
+  "id": "draft-2612030946-dock-follow-ups-adr-2612031000-e294b0",
+  "kind": "workplan-draft",
+  "next_steps": [
+    "Run /hexa-workflow to take this through the gate-first loop: decide, gate, build, harden",
+    "Or run `hexa plan drafts approve draft-2612030946-dock-follow-ups-adr-2612031000-e294b0.json`",
+    "Or run `hexa plan drafts clear --name draft-2612030946-dock-follow-ups-adr-2612031000-e294b0`"
+  ],
+  "notes": "This is a draft created by ADR-2026-04-11-0227 auto-invoke. It contains only the original prompt — no specs, steps, or tiers have been generated yet.",
+  "origin": "auto-invoke",
+  "prompt": "Dock follow-ups (ADR-2612031000): 1) upright displays get no dock because their zones are rows; give GridPlanner.columns a row-wise equivalent so an upright display docks in its bottom row. 2) Desktop Map draws dock tiles as ordinary planned zones; outline the dock area and label it. 3) A clicked swap is not undoable through Undo; record it as a Suggestion so Undo reverses it. 4) Verify on hardware: DockWatch click after the app's own click handling (50 ms delay) for Electron apps (Slack) and Firefox.",
+  "status": "pending-planner"
+}

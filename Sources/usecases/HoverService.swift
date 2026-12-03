@@ -20,10 +20,13 @@ import DeskmanPorts
     private let control: any WindowControl
     private let intents: IntentLog?
     private let settings: Settings?
+    /// Docked windows are expanded by a click, never by hover (ADR-2612031000).
+    private let dock: DockService?
     private var current: Expansion?
     private var pressed = false
 
-    public init(control: any WindowControl, intents: IntentLog?, settings: Settings?) {
+    public init(control: any WindowControl, intents: IntentLog?, settings: Settings?, dock: DockService? = nil) {
+        self.dock = dock
         self.control = control
         self.intents = intents
         self.settings = settings
@@ -56,9 +59,10 @@ import DeskmanPorts
     }
 
     private func start(at point: Point, in all: [WindowSnapshot]) {
-        // Only windows Deskman may move, and no meeting app: none is expanded, and none is squeezed.
+        // Only windows Deskman may move, no meeting app and no docked window: none is expanded, and none is squeezed.
+        let docked = dock?.docked(all) ?? []
         var candidates = all.filter {
-            $0.isVisible && !(settings?.isFloating($0.app) ?? false) && !MeetingApps.contains($0.app)
+            $0.isVisible && !(settings?.isFloating($0.app) ?? false) && !MeetingApps.contains($0.app) && !docked.contains($0.id)
         }
         guard let under = all.first(where: { $0.isVisible && $0.frame.contains(point) }),
               candidates.contains(where: { $0.id == under.id }),

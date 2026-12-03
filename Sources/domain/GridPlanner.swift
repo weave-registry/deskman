@@ -68,18 +68,8 @@ public enum GridPlanner {
                             center: WindowID? = nil, shape: GridShape? = nil) -> Result {
         let zones = ZoneGenerator.snapZones(on: display, shape: shape)
         guard !zones.isEmpty else { return Result(placements: [], leftAlone: ranked) }
-        // Columns: the zones that share an x, top to bottom. The middle is the widest; among equal
-        // columns, the one at the display's center, the left one of two (ADR-2610131157 §6).
-        let xs = zones.map(\.x).reduce(into: [Double]()) { if !$0.contains($1) { $0.append($1) } }.sorted()
-        let columns = xs.map { x in zones.filter { $0.x == x }.sorted { $0.y < $1.y } }
-        let centerX = display.visibleFrame.x + display.visibleFrame.width / 2
-        let offCenter = { (c: Int) in abs(columns[c][0].x + columns[c][0].width / 2 - centerX) }
-        let middle = columns.indices.min { (-columns[$0][0].width.rounded(), offCenter($0), $0)
-            < (-columns[$1][0].width.rounded(), offCenter($1), $1) }!
-        func whole(_ c: Int) -> Rect {
-            let top = columns[c][0], bottom = columns[c].last!
-            return Rect(x: top.x, y: top.y, width: top.width, height: bottom.maxY - top.y)
-        }
+        let (columns, middle) = Self.columns(of: zones, on: display)
+        func whole(_ c: Int) -> Rect { Self.whole(columns[c]) }
         let blocked: [[Bool]] = columns.map { col in col.map { z in
             kept.contains { k in (k.intersection(z)?.area ?? 0) > 0.1 * z.area } } }
         var owner: [[WindowID?]] = columns.map { $0.map { _ in nil } }
@@ -137,6 +127,25 @@ public enum GridPlanner {
 
         let placements = ranked.compactMap { w in frames[w.id].map { Placement(window: w, frame: $0) } }
         return Result(placements: placements, leftAlone: ranked.filter { frames[$0.id] == nil })
+    }
+
+    /// The grid's columns: the zones that share an x, top to bottom, left to right. The middle is the widest;
+    /// among equal columns, the one at the display's center, the left one of two (ADR-2610131157 §6).
+    /// `zones` must not be empty.
+    public static func columns(of zones: [Rect], on display: Display) -> (columns: [[Rect]], middle: Int) {
+        let xs = zones.map(\.x).reduce(into: [Double]()) { if !$0.contains($1) { $0.append($1) } }.sorted()
+        let columns = xs.map { x in zones.filter { $0.x == x }.sorted { $0.y < $1.y } }
+        let centerX = display.visibleFrame.x + display.visibleFrame.width / 2
+        let offCenter = { (c: Int) in abs(columns[c][0].x + columns[c][0].width / 2 - centerX) }
+        let middle = columns.indices.min { (-columns[$0][0].width.rounded(), offCenter($0), $0)
+            < (-columns[$1][0].width.rounded(), offCenter($1), $1) }!
+        return (columns, middle)
+    }
+
+    /// A column's zones as one place, top to bottom.
+    public static func whole(_ column: [Rect]) -> Rect {
+        let top = column[0], bottom = column.last!
+        return Rect(x: top.x, y: top.y, width: top.width, height: bottom.maxY - top.y)
     }
 
     /// Which zone of the grid a window is in now, give or take an app's settling: "zone 3",

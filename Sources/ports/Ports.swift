@@ -151,6 +151,13 @@ extension WindowControl {
     func pointerReleased()
 }
 
+/// What a click may do to the dock (ADR-2612031000). Points are top-left, y down.
+@MainActor public protocol DockPort: AnyObject, Sendable {
+    /// The left button went down and up at `point` without moving: a click on a docked window swaps it with the
+    /// least-used full-size window. Nil when the click was not on a docked window, or Deskman leaves it alone.
+    func clicked(at point: Point) -> CommandOutcome?
+}
+
 /// The apps Deskman leaves alone, and the drag-to-snap switch (ADR-2610120742).
 @MainActor public protocol SettingsPort: AnyObject, Sendable {
     /// Sorted.
@@ -170,6 +177,9 @@ extension WindowControl {
     /// Learn the grid from the person's moves (ADR-2610131157); off: the standard grid.
     var learnGrid: Bool { get }
     func setLearnGrid(_ on: Bool) -> CommandOutcome
+    /// Dock Windows That Don't Fit (ADR-2612031000).
+    var dock: Bool { get }
+    func setDock(_ on: Bool) -> CommandOutcome
     /// Why the saved preferences could not be read, until the next change saves good ones.
     var problem: String? { get }
 }

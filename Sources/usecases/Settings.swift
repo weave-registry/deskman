@@ -130,6 +130,15 @@ import DeskmanPorts
                        : "The green button does what macOS does.")
     }
 
+    /// Windows that do not fit are docked (ADR-2612031000).
+    public var dock: Bool { current.dock }
+
+    public func setDock(_ on: Bool) -> CommandOutcome {
+        current.dock = on
+        return save(on ? "Windows that do not fit are shrunk into a dock; click one to swap it in."
+                       : "No dock: windows that do not fit are left where they are.")
+    }
+
     private func save(_ done: String) -> CommandOutcome {
         do {
             try store.save(current)

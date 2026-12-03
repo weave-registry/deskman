@@ -27,11 +27,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// The zone template the person chose, by number (ADR-2611131000); nil: automatic. Told, not
     /// learned, so "Forget My Activity" keeps it.
     public var zoneTemplate: Int?
+    /// Windows that do not fit the grid are shrunk into a dock in one side zone (ADR-2612031000).
+    public var dock: Bool
 
     public init(floatingApps: [String] = Preferences.defaultFloatingApps, dragSnap: Bool = true,
                 boundProjects: [String] = [], declinedProjects: [String] = [], keepArranged: Bool = false,
                 gridShapes: [String: GridShape] = [:], hoverExpand: Bool = true,
-                greenButton: Bool = true, learnGrid: Bool = false, zoneTemplate: Int? = nil) {
+                greenButton: Bool = true, learnGrid: Bool = false, dock: Bool = true, zoneTemplate: Int? = nil) {
+        self.dock = dock
         self.zoneTemplate = zoneTemplate
         self.learnGrid = learnGrid
         self.greenButton = greenButton
@@ -50,7 +53,7 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     // A field missing from a saved file takes its default, so older files still decode.
     private enum CodingKeys: String, CodingKey {
-        case floatingApps, dragSnap, boundProjects, declinedProjects, keepArranged, gridShapes, hoverExpand, greenButton, learnGrid, zoneTemplate
+        case floatingApps, dragSnap, boundProjects, declinedProjects, keepArranged, gridShapes, hoverExpand, greenButton, learnGrid, zoneTemplate, dock
     }
 
     public init(from decoder: any Decoder) throws {
@@ -65,5 +68,6 @@ public struct Preferences: Codable, Equatable, Sendable {
         greenButton = try c.decodeIfPresent(Bool.self, forKey: .greenButton) ?? true
         learnGrid = try c.decodeIfPresent(Bool.self, forKey: .learnGrid) ?? false
         zoneTemplate = try c.decodeIfPresent(Int.self, forKey: .zoneTemplate)
+        dock = try c.decodeIfPresent(Bool.self, forKey: .dock) ?? true
     }
 }

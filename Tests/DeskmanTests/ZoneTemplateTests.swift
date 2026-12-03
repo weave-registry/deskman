@@ -114,12 +114,18 @@ private func near(_ a: Rect, _ b: Rect) -> Bool {
         _ = service.useTemplate(2)
         let outcome = service.useTemplate(1)
         #expect(outcome.succeeded, "\(outcome.message)")
-        // Six windows, five zones: every zone of template 1 is filled, and the one window with no zone is
-        // left where it is and said so (never minimized). Without a template, six would take the second grid.
+        // Six windows, five zones: every zone of template 1 is filled. One holds a dock of two tiles: the window
+        // with no zone and the zone's own (ADR-2612031000; before it, the sixth was left where it was).
+        // Without a template, six would take the second grid.
         let landed = ws.map { control.frame(of: $0.id)! }
-        for zone in five { #expect(landed.contains { near($0, zone) }, "\(zone) is empty: \(landed)") }
+        for zone in five {
+            #expect(landed.contains { near($0, zone) } || landed.filter { zone.contains($0) }.count == 2,
+                    "\(zone) is neither a window's nor the dock: \(landed)")
+        }
+        #expect(five.filter { zone in landed.filter { zone.contains($0) && !near($0, zone) }.count == 2 }.count == 1,
+                "not exactly one dock: \(landed)")
         #expect(!landed.contains { f in six[2...3].contains { near($0, f) } }, "a window is still in template 2's middle")
-        #expect(outcome.message.contains("left where it is"), "\(outcome.message)")
+        #expect(outcome.message.contains("Docked 2"), "\(outcome.message)")
         // Without a template, six windows would have taken the second grid.
         #expect(service.zoneTemplate == 1)
     }

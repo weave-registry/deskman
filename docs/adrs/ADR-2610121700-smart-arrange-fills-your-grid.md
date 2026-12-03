@@ -48,3 +48,9 @@
 - Gate: `scripts/gate.sh`; `SixZoneGridTests`, `SixZoneArrangeTests`, `GreenButtonSecondGridTests`,
   written first and failing first. The zone-4 order was reverted on purpose and
   `sixWindowsFillSixZonesTheBrowserIn3TheNextIn4` failed, and only it.
+
+## Amendment 2026-12-03 — the overflow is docked
+
+- ADR-2612031000: windows beyond the free zones are now shrunk into a dock in one side zone (or a whole side
+  column), and a click swaps one in. They are left where they are only when the dock is full or switched off
+  ("Dock Windows That Don't Fit").

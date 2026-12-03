@@ -48,3 +48,9 @@ template or I choose it in the menu, you snap back to that default template."
 ```
 scripts/gate.sh && swift test --filter ZoneTemplateTests 2>&1 | grep -E "ZoneTemplateTests.* passed"
 ```
+
+## Amendment 2026-12-03 — the overflow is docked
+
+- ADR-2612031000: windows beyond the free zones are now shrunk into a dock in one side zone (or a whole side
+  column), and a click swaps one in. They are left where they are only when the dock is full or switched off
+  ("Dock Windows That Don't Fit").
